@@ -1,0 +1,2 @@
+# Instructions Codex
+Lire CDC.md intégralement avant développement. Le CDC prévaut sur toute référence graphique. Livrer les deux expériences statiques indépendantes en une tâche, sans backend, sans secrets, sans sur-ingénierie. Priorité à la qualité artistique et aux performances mobiles. Tester les interactions et chemins relatifs GitHub Pages. Ne pas publier de code Steam. Documenter les tests réellement exécutés et les limites. Préparer une pull request ; ne pas fusionner automatiquement.
