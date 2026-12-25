@@ -41,8 +41,8 @@ function level(n){
 function impact(final){
   state.hit=performance.now()
   if(!reduced.matches && stage.animate){
-    if(final || stage.childElementCount>30)stage.querySelectorAll(".spark").forEach(s=>s.remove())
-    for(let i=0;i<(final?40:9);i++){
+    if(final || stage.childElementCount>14)stage.querySelectorAll(".spark").forEach(s=>s.remove())
+    for(let i=0;i<(final?28:6);i++){
       const spark=document.createElement('i')
       spark.className='spark'
       stage.append(spark)
@@ -54,7 +54,7 @@ function impact(final){
         {transform:'translate('+x+'px,'+y+'px) rotate(270deg)',opacity:0}],
         final?1200:450).onfinish=()=>spark.remove()
     }
-    $('#flat').animate([{scale:1},{scale:.92},{scale:1}],220)
+    if(!$('#flat').hidden)$('#flat').animate([{scale:1},{scale:.92},{scale:1}],220)
   }
   try{navigator.vibrate?.(final?90:12)}catch{}
   if(muted)return
@@ -93,6 +93,7 @@ function advance(){
     $('#toggle').textContent='✦'
     impact(true)
     setTimeout(()=>{
+      state.paused=true
       document.body.className='done'
       $('#reward').hidden=false
       $('#again').focus({preventScroll:true})
@@ -121,6 +122,7 @@ function tap(){
 $('#hit').onclick=$('#toggle').onclick=tap
 $('#again').onclick=()=>{
   count=0
+  state.paused=false
   state.open=false
   state.hit=-1000
   stage.classList.remove('open')
@@ -135,7 +137,7 @@ function fallback(){
   stage.querySelector('canvas')?.remove()
   $('#flat').hidden=false
 }
-import('./scene.js').then(({render})=>{
+import('./scene.js?v=2').then(({render})=>{
   render(stage,state,fallback)
   $('#flat').hidden=true
 }).catch(fallback)

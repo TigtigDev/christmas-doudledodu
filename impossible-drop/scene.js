@@ -19,19 +19,48 @@ function studio(){
   return texture
 }
 
+// Une seule géométrie par matériau et par pièce mobile.
+function batchParts(group,gem){
+  const batches=new Map()
+  for(const mesh of [...group.children]){
+    if(!mesh.isMesh || mesh===gem)continue
+    mesh.updateMatrix()
+    const geo=mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry
+    geo.applyMatrix4(mesh.matrix)
+    if(!batches.has(mesh.material))batches.set(mesh.material,[])
+    batches.get(mesh.material).push(geo)
+    group.remove(mesh)
+  }
+  for(const [material,parts] of batches){
+    const geometry=new T.BufferGeometry()
+    for(const key of ['position','normal']){
+      const data=new Float32Array(parts.reduce((n,g)=>n+g.attributes[key].array.length,0))
+      let offset=0
+      for(const part of parts){
+        const arr=part.attributes[key].array
+        data.set(arr,offset)
+        offset+=arr.length
+      }
+      geometry.setAttribute(key,new T.BufferAttribute(data,3))
+    }
+    group.add(new T.Mesh(geometry,material))
+  }
+}
+
 export function render(stage,state,fallback){
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true})
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,.1,50)
   scene.environment=studio()
   scene.environmentIntensity=2
-  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
+  renderer.setPixelRatio(Math.min(1.25,devicePixelRatio))
   stage.append(renderer.domElement)
   const resize=new ResizeObserver(()=>{
     const w=stage.clientWidth,h=stage.clientHeight
+    if(!w || !h)return
     renderer.setSize(w,h,false)
     camera.aspect=w/h
     camera.position.set(0,.29,1).multiplyScalar(Math.max(6.85,7.45/camera.aspect))
-    camera.lookAt(0,0,0)
+    camera.lookAt(0,-.17,0)
     camera.updateProjectionMatrix()
   })
   resize.observe(stage)
@@ -82,7 +111,7 @@ export function render(stage,state,fallback){
     shape.moveTo(-a+r,-b)
     for(const [u,v] of [[a-r,-b],[a,-b+r],[a,b-top],[a-top,b],[-a+top,b],[-a,b-top],[-a,-b+r]])shape.lineTo(u,v)
     const bevel=Math.min(.032,w/5,h/5,d/5)
-    const geo=new T.ExtrudeGeometry(shape,{depth:arch?w:d,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2})
+    const geo=new T.ExtrudeGeometry(shape,{depth:arch?w:d,bevelThickness:bevel,bevelSize:bevel,bevelSegments:1})
     geo.center()
     if(arch)geo.rotateY(Math.PI/2)
     return part(parent,geo,mat,x,y,z)
@@ -116,6 +145,8 @@ export function render(stage,state,fallback){
   }
   const gem=part(lid,new T.OctahedronGeometry(.16),neon,0,.15,1.36)
   gem.scale.y=1.35
+  batchParts(chest,gem)
+  batchParts(lid,gem)
   const glow=new T.PointLight(0xffcc66,0,4)
   glow.position.y=.6
   chest.add(glow)
@@ -129,24 +160,30 @@ export function render(stage,state,fallback){
     ),new T.LineBasicMaterial({color:0xfff3bd})))
   }
   const colors=[0x00c779,0x087dff,0xa633ed,0xe90a32,0xffac20,0x7545ff,0x23193c,0x160f22]
-  let last=0,opening=0,level
+  let last=0,opening=0,level,slowFrames=0
   function frame(time){
-    if(document.hidden)return
+    if(document.hidden || state.paused)return
     if(level!==state.level){
       level=state.level
       shell.color.set(colors[level])
       shell.iridescence=level===5?1:0
-      shell.needsUpdate=true
+      if(level===5 || level===6)shell.needsUpdate=true
       steel.color.set(level===5?0xa369f9:level===7?0xffba39:0x536078)
       neon.color.set([0x5fffc9,0x60deff,0xd18aff,0xff7266,0xffed91,0xff9aff,0xca97ff,0xffdd66][level])
       gem.visible=level>=5
       cracks.visible=level===6
     }
-    const age=(time-state.hit)/400
-    const kick=reduced.matches||age<0||age>1?0:Math.sin(age*Math.PI*2)*(1-age)*(.11+level*.018)
+    const age=(time-state.hit)/340
+    const kick=reduced.matches||age<0||age>1?0:Math.sin(age*Math.PI*2)*(1-age)*(.085+level*.01)
     if(level===7)neon.color.setHSL(reduced.matches?.12:time*.0009%1,1,.7)
     camera.zoom=1+kick*.22
     camera.updateProjectionMatrix()
+    // Réduire la résolution interne si le téléphone peine à suivre.
+    if(time-last>29 && time-last<500)slowFrames++
+    else slowFrames=Math.max(0,slowFrames-1)
+    if(slowFrames>=12 && renderer.getPixelRatio()>1){
+      renderer.setPixelRatio(1)
+    }
     const step=Math.min(80,time-last)/800
     last=time
     opening=reduced.matches?Number(state.open):T.MathUtils.clamp(opening+(state.open?step:-step),0,1)
@@ -154,7 +191,7 @@ export function render(stage,state,fallback){
     glow.intensity=opening*8
     chest.scale.setScalar(1-.17*opening)
     chest.scale.y*=1-kick
-    chest.rotation.y=state.angle+kick+(reduced.matches?0:.19*Math.sin(time*.00085))
+    chest.rotation.y=state.angle+kick*.65+(reduced.matches?0:.19*Math.sin(time*.00085))
     chest.position.y=kick*.53-.51*opening+(reduced.matches?0:.055*Math.sin(time*.002))
     renderer.render(scene,camera)
   }
