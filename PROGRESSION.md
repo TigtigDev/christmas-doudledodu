@@ -7,3 +7,9 @@ Base gh-pages 31ffd9e. Travail isolé dans fort-tonton/. Conserver awakening, im
 Étape 5. Carte A5 monochrome validée avec ZXing après rendu du PDF. URL décodée https://tigtigdev.github.io/christmas-doudledodu/fort-tonton/
 Tests tactiles Chromium en temps accéléré aux formats 320 × 568 et 430 × 932. Acceptation, trois refus, publicité bloquée pendant 15 s, compteur, retour accueil et nouvelle partie réussis.
 Lancement local depuis la racine de cette branche avec python -m http.server 8000, ouvrir /fort-tonton/. Publier uniquement ce sous-dossier.
+
+Étape 6 — Livraison
+- Déploiement GitHub Pages réussi pour 2340054 (exécution 52374655949). Différence avec 31ffd9e limitée aux 12 nouveaux fichiers de fort-tonton/. Les dossiers historiques sont identiques.
+- Test local en temps réel sur Chromium tactile simulé 390 × 844, 136 s et 59,3 images/s en moyenne sur la machine cloud, zéro erreur JS. Les dernières retouches de présentation et de chargement ont été retestées à 320 et 430 px.
+- Tests sur téléphone physique, vibrations et écoute sur haut-parleur non réalisés. Accès direct à github.io bloqué par le proxy du terminal et de Chromium. Déploiement confirmé via GitHub Actions.
+- Pour poursuivre, récupérer gh-pages à jour et recopier uniquement fort-tonton/ après tests. Conserver ce suivi sur la branche fort-tonton.
