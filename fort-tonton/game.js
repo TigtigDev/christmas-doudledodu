@@ -67,6 +67,9 @@ function home(){
   <button id="go" disabled>Identification…</button>`,'home'))
   Promise.all([drone.decode(),cake.decode(),document.fonts.ready,new Promise(r=>setTimeout(r,1700))]).then(()=>{
     $('go').disabled=false;$('go').textContent='Lancer la mission'
+  }).catch(()=>{
+    $('go').textContent='Réessayer le chargement';$('go').disabled=false
+    $('go').onclick=()=>location.reload()
   })
   $('go').onclick=()=>{
     try{ac ||= new AudioContext();ac.resume()}catch{}
@@ -173,7 +176,8 @@ field.onpointerdown=ev=>{
   misses=0;combo++;lastHit=time
   $('combo').textContent=combo>1?'COMBO ×'+combo:''
   e.hit=time+.115
-  e.hp--;health--
+  e.hp--
+  if(stage===3)health--
   if(!e.hp){
     kills++;enemies.splice(enemies.indexOf(e),1)
     tone(175,26,.42,'sawtooth',.09)
@@ -309,7 +313,8 @@ function frame(now){
   }
   if(state==='win'&&elapsed<3){
     const value=Math.round(4500-4486*Math.max(0,1-elapsed/2.5)**3)
-    $('amount').textContent=value.toLocaleString('fr-FR')
+    const label=value.toLocaleString('fr-FR')
+    if($('amount').textContent!==label)$('amount').textContent=label
   }
   effects(dt)
 }

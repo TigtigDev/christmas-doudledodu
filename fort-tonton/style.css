@@ -46,3 +46,16 @@ h2{font-size:8cqw}
 .pop{animation:pop .4s ease-out}
 @keyframes pop{from{opacity:0;scale:.76}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.logo{word-spacing:.06em}
+.load{margin-top:.7cqh}
+#sound[aria-pressed=false]:after{content:'';position:absolute;width:60%;height:2px;transform:rotate(-45deg);background:#ff617e}
+#reply{min-height:2.7em;display:grid;place-items:center}
+#claim{transition:left .16s ease,top .16s ease}
+#amount{font-variant-numeric:tabular-nums}
+#clock{font-size:4cqw}
+.ad img{animation:hover 2.4s ease-in-out infinite}
+@media (min-aspect-ratio:3/5){
+ .wrap{gap:1.55cqh}
+ .home{gap:0}
+ .ad img{height:34cqh}
+}
