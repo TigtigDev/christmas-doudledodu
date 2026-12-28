@@ -97,7 +97,7 @@ function spawn(){
   const lanes=[0,1,2,3].filter(i=>!enemies.some(e=>e.lane===i))
   if(!lanes.length)return
   enemies.push({i:spawned++,hp:stage,lane:lanes[Math.floor(rand()*lanes.length)],seed:rand()*tau,born:elapsed})
-  nextSpawn=elapsed+(stage===1?1.65:1.88-.026*spawned)
+  nextSpawn=elapsed+(stage===1?1.95:2.22-.024*spawned)
 }
 function burst(x,y,n=16,color='#ffcd25'){
   for(let i=0;i<(reduced?4:n);i++){
@@ -197,3 +197,121 @@ field.onpointerdown=ev=>{
     message('Boss éliminé !','Calcul de la récompense…',troll,2.4)
   }
 }
+function troll(){
+  scene('troll',panel(`<h2>Récompense obtenue</h2><div class="coin">V</div>
+    <div class="big">14 V-Bucks</div><div id="reply">Récompense calculée selon ton âge.</div>
+    <button id="accept">Accepter les 14 V-Bucks</button>
+    <button id="claim" class="alt">Faire une réclamation</button>`,'gold'))
+  burst(w/2,h*.33,120)
+  let attempts=0
+  $('accept').onclick=ad
+  $('claim').onclick=()=>{
+    $('reply').textContent=['Réclamation refusée.','Réclamation refusée, mais avec affection.','Bon… Tu commences à me coûter cher.'][attempts]
+    tone(290,85,.27,'square',.045)
+    const b=$('claim')
+    b.style.position='absolute'
+    b.style.top=[13,82,9][attempts]+'%'
+    b.style.left=[4,27,19][attempts]+'%'
+    b.style.width='67%'
+    if(++attempts===3){b.disabled=true;sceneEnd=elapsed+2.6;after=ad}
+  }
+}
+let slide
+const slides=[
+  '<h2>Tu en as marre de tes parents qui disent non ?</h2>',
+  '<h2>Découvre<br>Tonton Premium™</h2>Des cadeaux exceptionnels.<br>Des blagues douteuses.<br>Aucun contrôle parental.<br>Disponible uniquement aux anniversaires.',
+  '<s>99,99 €/mois</s><h2>Gratuit pour les Théo de 14 ans</h2>Dans la limite des stocks de patience de Tonton.',
+  '<h2>★★★★★ 4,9/5</h2>« Meilleur tonton du monde. »<br>Avis vérifié par Tonton lui-même.'
+]
+function ad(){
+  track(16);slide=-1
+  scene('ad',panel('<div class="tag" id="clock"></div><img src="tonton.webp" alt="Tonton couronné, les deux pouces levés"><div id="adcopy"></div><button hidden id="skip">Ignorer la publicité</button>','ad'))
+  $('skip').onclick=()=>{
+    if(elapsed<15)return
+    music.pause();tone(170,55,.6,'square')
+    message('Erreur','Merci d’avoir accepté une deuxième publicité.',()=>{
+      message('Non, je déconne.','Joyeux anniversaire Théo !',victory,2.7)
+    },2)
+  }
+}
+function victory(){
+  track(30)
+  scene('win',panel(`<div class="tag">Niveau 14 débloqué</div><h1>Victoire<br>légendaire</h1>
+    <div class="coin">V</div><div class="big" id="amount">14</div><h2>V-Bucks</h2>
+    <div>Joyeux anniversaire Théo !<br>14 ans, ça se fête !<br>Profite bien de ton cadeau.</div>
+    <b>Ton Tonton préféré ❤️</b><button id="again">Rejouer</button>`,'gold'))
+  burst(w/2,h*.42,175)
+  tone(245,1450,1.4,'triangle',.23)
+  $('again').onclick=home
+}
+function effects(dt){
+  const c=fx
+  c.clearRect(0,0,w,h)
+  if(state==='home'||state==='play'||state==='ad'){
+    for(let i=0;i<32;i++){
+      const x=w*((i*.618+Math.sin(time+i)*.012)%1),y=h*(1-(i*.391+time*.042)%1)
+      c.globalAlpha=.6+.35*Math.sin(time*3+i)
+      if(state==='ad'){
+        c.font='22px Arial';c.fillStyle='#ffed84'
+        if(x<w*.15||x>w*.85)c.fillText('✦',x,y)
+      }else circle(c,x,y,1+i%3*.55,i%2?'#b7ff3a':'#ffe19f')
+    }
+    c.globalAlpha=1
+  }
+  if(state==='win'||state==='troll'){
+    for(let i=0;i<(reduced?14:85);i++){
+      const x=w*((.618*i+.04*Math.sin(time+i)+1)%1),y=(h+50)*((i*.273+elapsed*(.25+i%5*.04))%1)-25
+      if(x>.12*w&&x<.88*w&&elapsed>1.3)continue
+      c.save();c.translate(x,y);c.rotate(i+time*3)
+      if(i%5===0){
+        c.scale(.25+.75*Math.abs(Math.cos(i+time*4)),1)
+        circle(c,0,0,14,'#dc7711');circle(c,0,-2,13,'#fff686');circle(c,0,-2,10,'#ffb617')
+        c.font='15px Anton';c.fillStyle='#fff9ab';c.fillText('V',-4,5)
+      }else{c.fillStyle=['#fff274','#e051ff','#adff37','#ff875b'][i%4];c.fillRect(0,0,5,12)}
+      c.restore()
+    }
+  }
+  if(state==='play'){
+    const a=aim&&time-aim.t<.55?aim:{x:w/2,y:h/2,t:-1}
+    const k=time-a.t,r=18+Math.sin(time*5)*2+Math.max(0,1-k*4)*10
+    c.save();c.translate(a.x,a.y)
+    c.globalAlpha=a===aim?1:.64
+    ring(c,0,0,r,'#170c3f',3);ring(c,0,0,r,'white',1)
+    for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.fillStyle='#beff21';c.fillRect(-1.5,r-5,3,13)}
+    circle(c,0,0,2,'white');c.restore()
+    if(k<.1){c.beginPath();c.moveTo(.5*w,h);c.lineTo(a.x,a.y);c.strokeStyle='#c9ff57';c.lineWidth=2;c.stroke()}
+  }
+  particles=particles.filter(p=>p.life>0)
+  for(const p of particles){
+    p.x+=dt*p.vx;p.y+=dt*p.vy;p.vy+=dt*850;p.life-=dt
+    c.globalAlpha=Math.max(0,Math.min(1,p.life*4))
+    c.fillStyle=p.color;c.fillRect(p.x,p.y,4,7)
+  }
+  c.globalAlpha=1
+}
+function frame(now){
+  requestAnimationFrame(frame)
+  const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now
+  if(document.hidden)return
+  elapsed+=dt;time+=dt
+  ctx.clearRect(0,0,w,h)
+  if(elapsed>=sceneEnd)after()
+  if(state==='play')drawPlay()
+  if(state==='ad'){
+    const index=Math.min(3,Math.floor(elapsed/4))
+    if(index!==slide){
+      slide=index;$('adcopy').innerHTML='<div class="pop">'+slides[index]+'</div>'
+      tone(650,1200,.2)
+    }
+    const label='Publicité • '+Math.max(0,Math.ceil(15-elapsed))+' s'
+    if($('clock').textContent!==label)$('clock').textContent=label
+    if(elapsed>=15)$('skip').hidden=false
+  }
+  if(state==='win'&&elapsed<3){
+    const value=Math.round(4500-4486*Math.max(0,1-elapsed/2.5)**3)
+    $('amount').textContent=value.toLocaleString('fr-FR')
+  }
+  effects(dt)
+}
+home()
+requestAnimationFrame(frame)
